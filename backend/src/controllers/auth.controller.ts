@@ -32,8 +32,9 @@ const refreshCookieOptions = {
 ========================= */
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const { user, accessToken, refreshToken } =
-    await authService.register(req.body);
+  const { user, accessToken, refreshToken } = await authService.register(
+    req.body
+  );
 
   res.cookie("accessToken", accessToken, accessCookieOptions);
   res.cookie("refreshToken", refreshToken, refreshCookieOptions);
@@ -51,8 +52,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
 ========================= */
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
-  const { user, accessToken, refreshToken } =
-    await authService.login(req.body);
+  const { user, accessToken, refreshToken } = await authService.login(req.body);
 
   res.cookie("accessToken", accessToken, accessCookieOptions);
   res.cookie("refreshToken", refreshToken, refreshCookieOptions);
@@ -68,28 +68,30 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
    Refresh Token
 ========================= */
 
-export const refreshToken = asyncHandler(async (req: Request, res: Response) => {
-  const token = req.cookies?.refreshToken;
+export const refreshToken = asyncHandler(
+  async (req: Request, res: Response) => {
+    const token = req.cookies?.refreshToken;
 
-  if (!token) {
-    throw new AppError(
-      "Refresh token is missing",
-      HttpStatusCode.UNAUTHORIZED,
-      ErrorCode.AUTH_REFRESH_TOKEN_MISSING
-    );
+    if (!token) {
+      throw new AppError(
+        "Refresh token is missing",
+        HttpStatusCode.UNAUTHORIZED,
+        ErrorCode.AUTH_REFRESH_TOKEN_MISSING
+      );
+    }
+
+    const { accessToken, refreshToken: newRefreshToken } =
+      await authService.refreshTokens(token);
+
+    res.cookie("accessToken", accessToken, accessCookieOptions);
+    res.cookie("refreshToken", newRefreshToken, refreshCookieOptions);
+
+    return sendSuccess({
+      res,
+      message: "Tokens refreshed successfully",
+    });
   }
-
-  const { accessToken, refreshToken: newRefreshToken } =
-    await authService.refreshTokens(token);
-
-  res.cookie("accessToken", accessToken, accessCookieOptions);
-  res.cookie("refreshToken", newRefreshToken, refreshCookieOptions);
-
-  return sendSuccess({
-    res,
-    message: "Tokens refreshed successfully",
-  });
-});
+);
 
 /* =========================
    Logout
@@ -127,14 +129,16 @@ export const getMe = asyncHandler(async (req: AuthRequest, res: Response) => {
    Forgot Password
 ========================= */
 
-export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
-  const result = await authService.forgotPassword(req.body);
+export const forgotPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await authService.forgotPassword(req.body);
 
-  return sendSuccess({
-    res,
-    message: result.message,
-  });
-});
+    return sendSuccess({
+      res,
+      message: result.message,
+    });
+  }
+);
 
 /* =========================
    Verify OTP
@@ -153,11 +157,13 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
    Reset Password
 ========================= */
 
-export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
-  const result = await authService.resetPassword(req.body);
+export const resetPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await authService.resetPassword(req.body);
 
-  return sendSuccess({
-    res,
-    message: result.message,
-  });
-});
+    return sendSuccess({
+      res,
+      message: result.message,
+    });
+  }
+);

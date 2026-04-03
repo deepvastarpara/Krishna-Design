@@ -9,8 +9,14 @@ export const appConfig = {
   jwt: {
     ACCESS_SECRET: getEnv("JWT_ACCESS_SECRET"),
     REFRESH_SECRET: getEnv("JWT_REFRESH_SECRET"),
-    ACCESS_EXPIRES_IN: getEnv("JWT_ACCESS_EXPIRES_IN", "15m")as SignOptions["expiresIn"],
-    REFRESH_EXPIRES_IN: getEnv("JWT_REFRESH_EXPIRES_IN", "7d")as SignOptions["expiresIn"],
+    ACCESS_EXPIRES_IN: getEnv(
+      "JWT_ACCESS_EXPIRES_IN",
+      "15m"
+    ) as SignOptions["expiresIn"],
+    REFRESH_EXPIRES_IN: getEnv(
+      "JWT_REFRESH_EXPIRES_IN",
+      "7d"
+    ) as SignOptions["expiresIn"],
   },
   email: {
     HOST: getEnv("EMAIL_HOST", "smtp.gmail.com"),

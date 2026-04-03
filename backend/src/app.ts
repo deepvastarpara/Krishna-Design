@@ -26,10 +26,10 @@ Core Middleware
 ========================= */
 
 app.use(
-cors({
-origin: appConfig.CLIENT_URL,
-credentials: true,
-})
+  cors({
+    origin: appConfig.CLIENT_URL,
+    credentials: true,
+  })
 );
 
 app.use(express.json());
@@ -51,10 +51,10 @@ Health Check
 ========================= */
 
 app.get("/health", (_, res) => {
-res.status(200).json({
-status: "OK",
-timestamp: new Date().toISOString(),
-});
+  res.status(200).json({
+    status: "OK",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 /* =========================
@@ -62,10 +62,10 @@ timestamp: new Date().toISOString(),
 ========================= */
 
 app.use((req, res) => {
-res.status(404).json({
-success: false,
-message: "Route not found",
-});
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+  });
 });
 
 /* =========================

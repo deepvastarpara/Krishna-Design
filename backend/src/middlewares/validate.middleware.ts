@@ -18,7 +18,11 @@ export const validate =
       if (error instanceof ZodError) {
         const messages = error.issues.map((e) => e.message).join(", ");
         return next(
-          new AppError(messages, HttpStatusCode.BAD_REQUEST, ErrorCode.VALIDATION_ERROR)
+          new AppError(
+            messages,
+            HttpStatusCode.BAD_REQUEST,
+            ErrorCode.VALIDATION_ERROR
+          )
         );
       }
       next(error);

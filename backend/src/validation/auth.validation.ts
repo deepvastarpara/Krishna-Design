@@ -1,105 +1,94 @@
 import { z } from "zod";
 
+/* =========================
+   Common Fields
+========================= */
+
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Please provide a valid email address");
+
+const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Must contain uppercase letter")
+  .regex(/[a-z]/, "Must contain lowercase letter")
+  .regex(/[0-9]/, "Must contain number")
+  .regex(/[!@#$%^&*]/, "Must contain special character");
+
+const otpSchema = z.string().regex(/^\d{6}$/, "OTP must be exactly 6 digits");
+
+/* =========================
+   Register
+========================= */
+
 export const registerSchema = z.object({
   body: z.object({
-    firstName: z
-      .string()
-      .min(1, "First name is required")
-      .min(2, "First name must be at least 2 characters")
-      .max(50, "First name must be at most 50 characters")
-      .trim(),
+    firstName: z.string().min(2).max(50).trim(),
 
-    lastName: z
-      .string()
-      .min(1, "Last name is required")
-      .min(2, "Last name must be at least 2 characters")
-      .max(50, "Last name must be at most 50 characters")
-      .trim(),
+    lastName: z.string().min(2).max(50).trim(),
 
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .email("Please provide a valid email address")
-      .toLowerCase()
-      .trim(),
+    email: emailSchema,
 
-    password: z
-      .string()
-      .min(1, "Password is required")
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
+    password: passwordSchema,
   }),
 });
+
+/* =========================
+   Login
+========================= */
 
 export const loginSchema = z.object({
   body: z.object({
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .email("Please provide a valid email address")
-      .toLowerCase()
-      .trim(),
-
-    password: z
-      .string()
-      .min(1, "Password is required"),
+    email: emailSchema,
+    password: z.string().min(1, "Password is required"),
   }),
 });
+
+/* =========================
+   Forgot Password
+========================= */
 
 export const forgotPasswordSchema = z.object({
   body: z.object({
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .email("Please provide a valid email address")
-      .toLowerCase()
-      .trim(),
+    email: emailSchema,
   }),
 });
+
+/* =========================
+   Verify OTP
+========================= */
 
 export const verifyOtpSchema = z.object({
   body: z.object({
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .email("Please provide a valid email address")
-      .toLowerCase()
-      .trim(),
-
-    otp: z
-      .string()
-      .min(1, "OTP is required")
-      .length(6, "OTP must be exactly 6 digits")
-      .regex(/^\d{6}$/, "OTP must contain only digits"),
+    email: emailSchema,
+    otp: otpSchema,
   }),
 });
+
+/* =========================
+   Reset Password
+========================= */
 
 export const resetPasswordSchema = z.object({
-  body: z.object({
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .email("Please provide a valid email address")
-      .toLowerCase()
-      .trim(),
-
-    otp: z
-      .string()
-      .min(1, "OTP is required")
-      .length(6, "OTP must be exactly 6 digits")
-      .regex(/^\d{6}$/, "OTP must contain only digits"),
-
-    newPassword: z
-      .string()
-      .min(1, "New password is required")
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
-  }),
+  body: z
+    .object({
+      email: emailSchema,
+      otp: otpSchema,
+      newPassword: passwordSchema,
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    }),
 });
+
+/* =========================
+   Types
+========================= */
 
 export type RegisterInput = z.infer<typeof registerSchema>["body"];
 export type LoginInput = z.infer<typeof loginSchema>["body"];

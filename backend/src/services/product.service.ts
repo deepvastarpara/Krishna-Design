@@ -1,9 +1,12 @@
 import { Product } from "../models/product.model";
 import { AppError } from "../utils/appError";
 import { ErrorCode } from "../enums/error-code.enums";
+import {
+  CreateProductInput,
+  UpdateProductInput,
+} from "../validation/product.validation";
 
 export class ProductService {
-
   /* =========================
      Get All Products
   ========================= */
@@ -16,49 +19,32 @@ export class ProductService {
      Create Product
   ========================= */
 
-  async create(userId: string, data: any) {
-
-    const existing = await Product.findOne({
-      userId,
-      code: data.code,
-    });
+  async create(userId: string, data: CreateProductInput) {
+    const existing = await Product.findOne({ userId, code: data.code });
 
     if (existing) {
-      throw new AppError(
-        "Product code already exists",
-        409,
+      throw AppError.conflict(
+        "A product with this code already exists",
         ErrorCode.PRODUCT_ALREADY_EXISTS
       );
     }
 
-    const product = await Product.create({
-      userId,
-      ...data,
-    });
-
-    return product;
+    return Product.create({ userId, ...data });
   }
 
   /* =========================
      Update Product
   ========================= */
 
-  async update(userId: string, productId: string, data: any) {
-
+  async update(userId: string, productId: string, data: UpdateProductInput) {
     const product = await Product.findOneAndUpdate(
       { _id: productId, userId },
       { $set: data },
-      {
-        new: true,
-        runValidators: true,
-      }
+      { new: true, runValidators: true }
     );
 
     if (!product) {
-      throw AppError.notFound(
-        "Product not found",
-        ErrorCode.PRODUCT_NOT_FOUND
-      );
+      throw AppError.notFound("Product not found", ErrorCode.PRODUCT_NOT_FOUND);
     }
 
     return product;
@@ -69,17 +55,10 @@ export class ProductService {
   ========================= */
 
   async delete(userId: string, productId: string) {
-
-    const product = await Product.findOneAndDelete({
-      _id: productId,
-      userId,
-    });
+    const product = await Product.findOneAndDelete({ _id: productId, userId });
 
     if (!product) {
-      throw AppError.notFound(
-        "Product not found",
-        ErrorCode.PRODUCT_NOT_FOUND
-      );
+      throw AppError.notFound("Product not found", ErrorCode.PRODUCT_NOT_FOUND);
     }
 
     return true;

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { Invoice, InvoiceStatus } from "../models/invoice.model";
 import { Party } from "../models/party.model";
 import { Product } from "../models/product.model";
@@ -6,15 +7,18 @@ import { calculateInvoice } from "../utils/invoiceCalculator";
 import { AppError } from "../utils/appError";
 import { ErrorCode } from "../enums/error-code.enums";
 import { HttpStatusCode } from "../config/http.config";
+import { CreateInvoiceInput } from "../validation/invoice.validation";
 
 export class InvoiceService {
-
   /* =========================
      Generate Next Bill Number
+     NOTE: $inc is atomic per document, but invoice creation is not wrapped
+     in a session. The unique index on { userId, billNo } will reject true
+     duplicates — treat a MongoServerError code 11000 in the controller as
+     a retriable condition if needed.
   ========================= */
 
   private async nextBillNo(userId: string): Promise<string> {
-
     const user = await User.findByIdAndUpdate(
       userId,
       { $inc: { "company.invoiceCounter": 1 } },
@@ -36,8 +40,7 @@ export class InvoiceService {
   ========================= */
 
   async getAll(userId: string, status?: string) {
-
-    const filter: any = { userId };
+    const filter: Record<string, unknown> = { userId };
 
     if (status && status !== "all") {
       filter.status = status;
@@ -51,17 +54,10 @@ export class InvoiceService {
   ========================= */
 
   async getById(userId: string, invoiceId: string) {
-
-    const invoice = await Invoice.findOne({
-      _id: invoiceId,
-      userId,
-    });
+    const invoice = await Invoice.findOne({ _id: invoiceId, userId });
 
     if (!invoice) {
-      throw AppError.notFound(
-        "Invoice not found",
-        ErrorCode.INVOICE_NOT_FOUND
-      );
+      throw AppError.notFound("Invoice not found", ErrorCode.INVOICE_NOT_FOUND);
     }
 
     return invoice;
@@ -69,43 +65,32 @@ export class InvoiceService {
 
   /* =========================
      Create Invoice
+     FIX: typed input (CreateInvoiceInput), challanNo saved, discPercent
+          field name aligned, discPercent default is 0 (not 5)
   ========================= */
 
-  async create(userId: string, data: any) {
-
+  async create(userId: string, data: CreateInvoiceInput) {
     const billNo = await this.nextBillNo(userId);
 
-    /* ---------- Fetch Party ---------- */
-
-    const party = await Party.findOne({
-      _id: data.partyId,
-      userId,
-    });
+    // Fetch party
+    const party = await Party.findOne({ _id: data.partyId, userId });
 
     if (!party) {
-      throw AppError.notFound(
-        "Party not found",
-        ErrorCode.PARTY_NOT_FOUND
-      );
+      throw AppError.notFound("Party not found", ErrorCode.PARTY_NOT_FOUND);
     }
 
-    /* ---------- Fetch All Products At Once ---------- */
-
-    const productCodes = data.items.map((i: any) => i.productCode);
+    // Fetch all products in one query
+    const productCodes = data.items.map((i) => i.productCode);
 
     const products = await Product.find({
       code: { $in: productCodes },
       userId,
     });
 
-    const productMap = new Map(
-      products.map((p) => [p.code, p])
-    );
+    const productMap = new Map(products.map((p) => [p.code, p]));
 
-    /* ---------- Prepare Items ---------- */
-
-    const preparedItems = data.items.map((item: any) => {
-
+    // Prepare items for calculator
+    const preparedItems = data.items.map((item) => {
       const product = productMap.get(item.productCode);
 
       if (!product) {
@@ -118,10 +103,11 @@ export class InvoiceService {
 
       return {
         qty: item.qty,
-        rate: item.rate || product.defaultRate,
-        discPercent: item.discPercent ?? 5,
+        rate: item.rate ?? product.defaultRate,
+        // FIX: field name was discountPercent in old schema — now correctly discPercent
+        // FIX: default is 0, not 5
+        discPercent: item.discPercent ?? 0,
         gstPercent: product.gstPercent,
-
         productCode: product.code,
         productName: product.name,
         hsnCode: product.hsnCode,
@@ -129,8 +115,7 @@ export class InvoiceService {
       };
     });
 
-    /* ---------- Calculate Totals ---------- */
-
+    // Calculate totals
     const calc = calculateInvoice(preparedItems, data.isSameState);
 
     const items = calc.items.map((item, index) => ({
@@ -152,17 +137,16 @@ export class InvoiceService {
       grandTotal,
     } = calc.totals;
 
-    /* ---------- Save Invoice ---------- */
-
     const invoice = await Invoice.create({
       userId,
       billNo,
       billDate: data.billDate,
+      // FIX: challanNo was silently dropped before
+      challanNo: data.challanNo,
 
       isSameState: data.isSameState,
 
       partyId: party._id,
-
       partyCode: party.code,
       partyName: party.name,
       partyAddress: party.address,
@@ -176,16 +160,14 @@ export class InvoiceService {
       subtotal,
       totalDiscount,
       beforeTaxTotal,
-
       totalSgst,
       totalCgst,
       totalIgst,
       totalGst,
-
       grandTotal,
 
       notes: data.notes,
-      status: data.status || "pending",
+      status: data.status ?? "pending",
     });
 
     return invoice;
@@ -195,12 +177,7 @@ export class InvoiceService {
      Update Invoice Status
   ========================= */
 
-  async updateStatus(
-    userId: string,
-    invoiceId: string,
-    status: InvoiceStatus
-  ) {
-
+  async updateStatus(userId: string, invoiceId: string, status: InvoiceStatus) {
     const invoice = await Invoice.findOneAndUpdate(
       { _id: invoiceId, userId },
       { $set: { status } },
@@ -208,10 +185,7 @@ export class InvoiceService {
     );
 
     if (!invoice) {
-      throw AppError.notFound(
-        "Invoice not found",
-        ErrorCode.INVOICE_NOT_FOUND
-      );
+      throw AppError.notFound("Invoice not found", ErrorCode.INVOICE_NOT_FOUND);
     }
 
     return invoice;
@@ -222,67 +196,63 @@ export class InvoiceService {
   ========================= */
 
   async delete(userId: string, invoiceId: string) {
-
-    const invoice = await Invoice.findOneAndDelete({
-      _id: invoiceId,
-      userId,
-    });
+    const invoice = await Invoice.findOneAndDelete({ _id: invoiceId, userId });
 
     if (!invoice) {
-      throw AppError.notFound(
-        "Invoice not found",
-        ErrorCode.INVOICE_NOT_FOUND
-      );
+      throw AppError.notFound("Invoice not found", ErrorCode.INVOICE_NOT_FOUND);
     }
   }
 
   /* =========================
      Dashboard Statistics
+     FIX: replaced double full-collection fetch + JS reduce with a single
+          MongoDB aggregation pipeline. Much faster at scale.
   ========================= */
 
   async getDashboardStats(userId: string) {
+    const [statsRaw, recent] = await Promise.all([
+      Invoice.aggregate([
+        { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            total: { $sum: "$grandTotal" },
+          },
+        },
+      ]),
+      Invoice.find({ userId }).sort({ createdAt: -1 }).limit(10),
+    ]);
 
-    const invoices = await Invoice.find({ userId });
-
-    const totalRevenue = invoices
-      .filter((i) => i.status === "paid")
-      .reduce((sum, i) => sum + i.grandTotal, 0);
-
-    const paidCount = invoices.filter(
-      (i) => i.status === "paid"
-    ).length;
-
-    const pendingAmt = invoices
-      .filter((i) => i.status === "pending")
-      .reduce((sum, i) => sum + i.grandTotal, 0);
-
-    const pendingCount = invoices.filter(
-      (i) => i.status === "pending"
-    ).length;
-
-    const overdueCount = invoices.filter(
-      (i) => i.status === "overdue"
-    ).length;
-
-    const draftCount = invoices.filter(
-      (i) => i.status === "draft"
-    ).length;
-
-    const recent = await Invoice.find({ userId })
-      .sort({ createdAt: -1 })
-      .limit(10);
-
-    return {
-      stats: {
-        totalRevenue,
-        paidCount,
-        pendingAmt,
-        pendingCount,
-        overdueCount,
-        draftCount,
-      },
-      recent,
+    const stats = {
+      totalRevenue: 0,
+      paidCount: 0,
+      pendingAmt: 0,
+      pendingCount: 0,
+      overdueCount: 0,
+      draftCount: 0,
     };
+
+    for (const row of statsRaw) {
+      switch (row._id as InvoiceStatus) {
+        case "paid":
+          stats.totalRevenue = row.total;
+          stats.paidCount = row.count;
+          break;
+        case "pending":
+          stats.pendingAmt = row.total;
+          stats.pendingCount = row.count;
+          break;
+        case "overdue":
+          stats.overdueCount = row.count;
+          break;
+        case "draft":
+          stats.draftCount = row.count;
+          break;
+      }
+    }
+
+    return { stats, recent };
   }
 }
 

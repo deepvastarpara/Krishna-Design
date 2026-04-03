@@ -18,19 +18,27 @@ export class AppError extends Error {
     this.errorCode = errorCode;
     this.isOperational = isOperational;
 
-    // Maintains proper stack trace for where error was thrown
     Error.captureStackTrace(this, this.constructor);
   }
 
-  static badRequest(message: string, errorCode: ErrorCode = ErrorCode.BAD_REQUEST) {
+  static badRequest(
+    message: string,
+    errorCode: ErrorCode = ErrorCode.BAD_REQUEST
+  ) {
     return new AppError(message, HttpStatusCode.BAD_REQUEST, errorCode);
   }
 
-  static unauthorized(message: string, errorCode: ErrorCode = ErrorCode.AUTH_UNAUTHORIZED) {
+  static unauthorized(
+    message: string,
+    errorCode: ErrorCode = ErrorCode.AUTH_UNAUTHORIZED
+  ) {
     return new AppError(message, HttpStatusCode.UNAUTHORIZED, errorCode);
   }
 
-  static forbidden(message: string, errorCode: ErrorCode = ErrorCode.FORBIDDEN) {
+  static forbidden(
+    message: string,
+    errorCode: ErrorCode = ErrorCode.FORBIDDEN
+  ) {
     return new AppError(message, HttpStatusCode.FORBIDDEN, errorCode);
   }
 
@@ -38,7 +46,12 @@ export class AppError extends Error {
     return new AppError(message, HttpStatusCode.NOT_FOUND, errorCode);
   }
 
-  static conflict(message: string, errorCode: ErrorCode = ErrorCode.USER_ALREADY_EXISTS) {
+  // FIX: default errorCode changed from USER_ALREADY_EXISTS to a generic conflict code.
+  // Callers that need a specific code (PARTY_ALREADY_EXISTS etc.) must pass it explicitly.
+  static conflict(
+    message: string,
+    errorCode: ErrorCode = ErrorCode.BAD_REQUEST
+  ) {
     return new AppError(message, HttpStatusCode.CONFLICT, errorCode);
   }
 

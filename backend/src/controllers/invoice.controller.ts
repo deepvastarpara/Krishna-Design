@@ -11,7 +11,6 @@ import { AuthRequest } from "../@types";
 
 export const getDashboard = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
 
     const data = await invoiceService.getDashboardStats(userId);
@@ -21,7 +20,6 @@ export const getDashboard = asyncHandler(
       message: "Dashboard fetched",
       data,
     });
-
   }
 );
 
@@ -31,7 +29,6 @@ export const getDashboard = asyncHandler(
 
 export const getAllInvoices = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
     const { status } = req.query as { status?: string };
 
@@ -42,7 +39,6 @@ export const getAllInvoices = asyncHandler(
       message: "Invoices fetched",
       data: { invoices },
     });
-
   }
 );
 
@@ -52,7 +48,6 @@ export const getAllInvoices = asyncHandler(
 
 export const getInvoiceById = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
     const invoiceId = req.params.id as string;
 
@@ -63,7 +58,6 @@ export const getInvoiceById = asyncHandler(
       message: "Invoice fetched",
       data: { invoice },
     });
-
   }
 );
 
@@ -73,13 +67,9 @@ export const getInvoiceById = asyncHandler(
 
 export const createInvoice = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
 
-    const invoice = await invoiceService.create(
-      userId,
-      req.body
-    );
+    const invoice = await invoiceService.create(userId, req.body);
 
     return sendSuccess({
       res,
@@ -87,7 +77,6 @@ export const createInvoice = asyncHandler(
       data: { invoice },
       statusCode: HttpStatusCode.CREATED,
     });
-
   }
 );
 
@@ -97,7 +86,6 @@ export const createInvoice = asyncHandler(
 
 export const updateInvoiceStatus = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
     const invoiceId = req.params.id as string;
 
@@ -112,7 +100,6 @@ export const updateInvoiceStatus = asyncHandler(
       message: "Status updated",
       data: { invoice },
     });
-
   }
 );
 
@@ -122,7 +109,6 @@ export const updateInvoiceStatus = asyncHandler(
 
 export const deleteInvoice = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-
     const userId = req.user!.userId;
     const invoiceId = req.params.id as string;
 
@@ -132,6 +118,5 @@ export const deleteInvoice = asyncHandler(
       res,
       message: "Invoice deleted",
     });
-
   }
 );

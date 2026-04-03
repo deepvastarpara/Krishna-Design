@@ -1,9 +1,12 @@
 import { Party } from "../models/party.model";
 import { AppError } from "../utils/appError";
 import { ErrorCode } from "../enums/error-code.enums";
+import {
+  CreatePartyInput,
+  UpdatePartyInput,
+} from "../validation/party.validation";
 
 export class PartyService {
-
   /* =========================
      Get All Parties
   ========================= */
@@ -16,49 +19,36 @@ export class PartyService {
      Create Party
   ========================= */
 
-  async create(userId: string, data: any) {
-
+  async create(userId: string, data: CreatePartyInput) {
     const existing = await Party.findOne({
       userId,
-      code: data.code,
+      code: data.code.toUpperCase(),
+      name: { $regex: new RegExp(`^${data.name}$`, "i") },
     });
 
     if (existing) {
-      throw new AppError(
-        "Party code already exists",
-        409,
+      throw AppError.conflict(
+        "A party with same code and name already exists",
         ErrorCode.PARTY_ALREADY_EXISTS
       );
     }
 
-    const party = await Party.create({
-      userId,
-      ...data,
-    });
-
-    return party;
+    return Party.create({ userId, ...data });
   }
 
   /* =========================
      Update Party
   ========================= */
 
-  async update(userId: string, partyId: string, data: any) {
-
+  async update(userId: string, partyId: string, data: UpdatePartyInput) {
     const party = await Party.findOneAndUpdate(
       { _id: partyId, userId },
       { $set: data },
-      {
-        new: true,
-        runValidators: true,
-      }
+      { new: true, runValidators: true }
     );
 
     if (!party) {
-      throw AppError.notFound(
-        "Party not found",
-        ErrorCode.PARTY_NOT_FOUND
-      );
+      throw AppError.notFound("Party not found", ErrorCode.PARTY_NOT_FOUND);
     }
 
     return party;
@@ -69,17 +59,10 @@ export class PartyService {
   ========================= */
 
   async delete(userId: string, partyId: string) {
-
-    const party = await Party.findOneAndDelete({
-      _id: partyId,
-      userId,
-    });
+    const party = await Party.findOneAndDelete({ _id: partyId, userId });
 
     if (!party) {
-      throw AppError.notFound(
-        "Party not found",
-        ErrorCode.PARTY_NOT_FOUND
-      );
+      throw AppError.notFound("Party not found", ErrorCode.PARTY_NOT_FOUND);
     }
 
     return true;

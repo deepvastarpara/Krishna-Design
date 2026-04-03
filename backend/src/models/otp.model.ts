@@ -87,5 +87,4 @@ otpSchema.methods.compareOtp = async function (
 ========================= */
 
 export const Otp =
-  mongoose.models.Otp ||
-  mongoose.model<IOtp, OtpModel>("Otp", otpSchema);
+  mongoose.models.Otp || mongoose.model<IOtp, OtpModel>("Otp", otpSchema);

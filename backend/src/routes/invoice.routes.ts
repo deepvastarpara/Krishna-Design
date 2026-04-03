@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/auth.middleware";
+import { validate } from "../middlewares/validate.middleware";
 
 import {
   getDashboard,
@@ -7,8 +8,13 @@ import {
   getInvoiceById,
   createInvoice,
   updateInvoiceStatus,
-  deleteInvoice
+  deleteInvoice,
 } from "../controllers/invoice.controller";
+
+import {
+  createInvoiceSchema,
+  updateInvoiceStatusSchema,
+} from "../validation/invoice.validation";
 
 const router = Router();
 
@@ -30,8 +36,15 @@ router.get("/dashboard", getDashboard);
 
 router.get("/", getAllInvoices);
 router.get("/:id", getInvoiceById);
-router.post("/", createInvoice);
-router.patch("/:id/status", updateInvoiceStatus);
+
+// FIX: validation middleware was completely missing on POST and PATCH
+router.post("/", validate(createInvoiceSchema), createInvoice);
+router.patch(
+  "/:id/status",
+  validate(updateInvoiceStatusSchema),
+  updateInvoiceStatus
+);
+
 router.delete("/:id", deleteInvoice);
 
 export default router;

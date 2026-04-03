@@ -10,10 +10,7 @@ import { AuthRequest } from "../@types";
 
 export const updateProfile = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-    const user = await userService.updateProfile(
-      req.user!.userId,
-      req.body
-    );
+    const user = await userService.updateProfile(req.user!.userId, req.body);
 
     return sendSuccess({
       res,
@@ -29,10 +26,7 @@ export const updateProfile = asyncHandler(
 
 export const updateCompany = asyncHandler(
   async (req: AuthRequest, res: Response) => {
-    const user = await userService.updateCompany(
-      req.user!.userId,
-      req.body
-    );
+    const user = await userService.updateCompany(req.user!.userId, req.body);
 
     return sendSuccess({
       res,
